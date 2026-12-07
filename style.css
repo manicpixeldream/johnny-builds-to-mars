@@ -64,3 +64,78 @@
   top: auto;
   bottom: calc(100% + 5px);
 }
+
+/* The outgoing spread is clipped by the fold; the next spread shows behind it. */
+#turn-sheet.leaf-layer {
+  inset: 0 auto auto 0;
+  z-index: 18;
+  overflow: hidden;
+  background: var(--paper);
+  transform: none;
+  opacity: 1;
+  isolation: isolate;
+}
+.leaf-layer[hidden] { display: none; }
+.leaf-preview,
+.leaf-face,
+.leaf-back,
+.leaf-shadow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.leaf-preview { display: flex; background: var(--paper); }
+.leaf-illustration {
+  width: 68%;
+  height: 100%;
+  object-fit: fill;
+  image-rendering: pixelated;
+}
+.leaf-cover .leaf-illustration { width: 100%; }
+.leaf-notes { flex: 1; padding: 36px 30px; overflow: hidden; }
+.leaf-face { overflow: hidden; background: var(--paper); }
+.leaf-face #book.leaf-copy,
+.leaf-face #illustration.leaf-copy {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+  aspect-ratio: auto;
+}
+.leaf-copy .page-edge { display: none; }
+.leaf-back { background-color: #f9eacb; }
+.page-in-motion > :not(.leaf-layer):not(.page-edge) { pointer-events: none; }
+
+#book > .page-edge {
+  top: auto;
+  bottom: 0;
+  width: 54px;
+  height: 52px;
+  z-index: 19;
+  opacity: 1;
+  background: none;
+  touch-action: none;
+  cursor: grab;
+}
+#book > .page-edge:active { cursor: grabbing; }
+#book > .page-edge::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: 24px;
+  height: 24px;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+  background: linear-gradient(135deg, #9b79494a, #ffedc9);
+  transition: width .15s, height .15s;
+}
+#book > #edge-left::after { inset: auto auto 0 0; transform: scaleX(-1); }
+#book > .page-edge:is(:hover, :focus-visible)::after { width: 36px; height: 36px; }
+#book.page-in-motion > .page-edge::after { visibility: hidden; }
+@media (max-width: 900px) {
+  .reading #book > .page-edge { top: calc(var(--spread-height, 220px) - 52px); bottom: auto; }
+  .leaf-illustration { width: 100%; }
+  .leaf-notes { display: none; }
+}
+
+.leaf-preview #cover.leaf-cover-title { display: block; }

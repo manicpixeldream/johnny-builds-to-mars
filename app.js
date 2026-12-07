@@ -2,9 +2,10 @@ import {crossingLayout, marsLayout, sceneSize, workshopLayout, yard} from './sce
 import{state,save,complete,reset}from'./state.js';
 import{sound,toggle,read}from'./sound.js';
 import{chapters,pipMessage}from'./content.js';
-import{canvas,motion,render,tick,burst}from'./art.js';
+import{canvas,motion,render,tick,burst,capturePage}from'./art.js';
+import { createPageTurn } from './page-turn.js';
 import{openDrawing}from'./drawing.js';
-const $=s=>document.querySelector(s),activity=$('#activity'),hotspots=$('#hotspots');let pageTime=0,last=0,bubbleTimer,toastTimer,turning=false,drag=null,launching=false,sensorHandler=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=s=>document.querySelector(s),activity=$('#activity'),hotspots=$('#hotspots');let pageTime=0,last=0,bubbleTimer,toastTimer,drag=null,launching=false,sensorHandler=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function toast(t){$('#toast').textContent=t;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3400)}
 function say(t,duration=4800){$('#bubble').textContent=t;$('#bubble').style.display='block';clearTimeout(bubbleTimer);bubbleTimer=setTimeout(()=>$('#bubble').style.display='none',duration)}
 function show(html){if($('#modal').open)$('#modal').close();$('#modal-body').innerHTML=html;$('#modal').showModal()}
@@ -22,7 +23,66 @@ function sceneHot(id, label, [x, y], action, done = false) {
 function zone(id,x,y){const el=document.createElement('div');el.className='drop-zone';el.id=id;el.style.left=x+'%';el.style.top=y+'%';hotspots.append(el);return el}
 function makeDrag(el,target,fn){el.classList.add('draggable');el.onpointerdown=e=>{if(e.button!==0)return;e.preventDefault();e.stopPropagation();el.setPointerCapture(e.pointerId);const ghost=document.createElement('div');ghost.className='floating-drag';ghost.textContent=el.textContent;document.body.append(ghost);ghost.style.left=e.clientX+'px';ghost.style.top=e.clientY+'px';drag={el,target,fn,ghost,startX:e.clientX,startY:e.clientY,moved:false};el.classList.add('dragging')};el.onpointermove=e=>{if(drag?.el!==el)return;drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>7)drag.moved=true};el.onpointerup=e=>{if(drag?.el!==el)return;const d=drag,r=target.getBoundingClientRect();const ok=e.clientX>r.left-45&&e.clientX<r.right+45&&e.clientY>r.top-45&&e.clientY<r.bottom+45;d.ghost.remove();el.classList.remove('dragging');drag=null;if(ok||!d.moved)fn();else toast('Nearly! Try the glowing outline. You can also tap the piece.')};el.onpointercancel=()=>{drag?.ghost.remove();drag=null;el.classList.remove('dragging')};el.onclick=e=>{e.preventDefault();if(e.detail===0)fn()}}
 function updateNav(){const p=state.page;$('#back').disabled=p===0||launching;$('#next').disabled=launching||(p>0&&!completed());$('#next').innerHTML=p===0?'Begin adventure <span>✦</span>':p===9?'Read it again <span>✦</span>':'Turn the page <span>✦</span>';$('#page-track').innerHTML=Array.from({length:10},(_,i)=>`<button class="page-dot ${p===i?'current':state.done.includes(i)?'done':''}" aria-label="${i===0?'Cover':'Chapter '+i}: ${chapters[i].title}" ${i>state.unlocked?'disabled':''} data-page="${i}"></button>`).join('');document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(+b.dataset.page));$('#page-note').textContent=`${String(p).padStart(2,'0')} / 09 · JOHNNY BUILDS TO MARS`;$('#save-label').textContent='SAVED ON THIS DEVICE'}
-function go(p){if(turning||launching)return;if(p<0)return;if(p>9){go(0);return}if(p>state.unlocked){toast('There’s a little adventure to finish on this page first.');return}if(p>state.page&&state.page>0&&!completed()){toast(chapters[state.page].hint);return}turning=true;sound('page');$('#book').classList.add('turning');setTimeout(()=>{state.page=p;save();setup()},reduced?0:240);setTimeout(()=>{$('#book').classList.remove('turning');turning=false},reduced?20:620)}
+function pagePreview(page) {
+  const view = document.createElement('div');
+  view.className = 'leaf-preview' + (page === 0 ? ' leaf-cover' : '');
+  const art = capturePage(page);
+  art.className = 'leaf-illustration';
+  view.append(art);
+  if (page === 0) {
+    const cover = $('#cover').cloneNode(true);
+    cover.classList.add('leaf-cover-title');
+    view.append(cover);
+  } else {
+    const chapter = chapters[page];
+    const notes = document.createElement('div');
+    notes.className = 'leaf-notes';
+    const label = document.createElement('div');
+    label.className = 'chapter-label';
+    label.textContent = 'CHAPTER ' + String(page).padStart(2, '0');
+    const title = document.createElement('h2');
+    title.textContent = chapter.title;
+    notes.append(label, title);
+    const story = document.createElement('div');
+    story.className = 'story';
+    for (const line of chapter.text) {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = line;
+      story.append(paragraph);
+    }
+    notes.append(story);
+    view.append(notes);
+  }
+  return view;
+}
+
+const pageTurn = createPageTurn({
+  book: $('#book'),
+  illustration: $('#illustration'),
+  layer: $('#turn-sheet'),
+  preview: pagePreview,
+  changePage(page) {
+    state.page = page;
+    save();
+    setup();
+  }
+});
+
+function canTurn(page, feedback = true) {
+  if (pageTurn.busy || launching || page < 0 || page === state.page) return false;
+  if (page > state.unlocked || (page > state.page && state.page > 0 && !completed())) {
+    if (feedback) toast(chapters[state.page].hint || 'Finish this chapter to turn the page.');
+    return false;
+  }
+  return true;
+}
+
+function go(page, direction = page < state.page ? -1 : 1) {
+  if (page > 9) page = 0;
+  if (!canTurn(page)) return;
+  sound('page');
+  pageTurn.turn(page, direction);
+}
 function setup(){pageTime=0;clearTimeout(bubbleTimer);$('#bubble').style.display='none';hotspots.replaceChildren();activity.innerHTML='';document.body.classList.toggle('reading',state.page!==0);document.body.classList.toggle('cover',state.page===0);const ch=chapters[state.page];$('#chapter-label').textContent='CHAPTER '+String(state.page).padStart(2,'0');$('#chapter-title').textContent=ch.title;$('#story').innerHTML=ch.text.map(t=>`<p>${t}</p>`).join('');$('#scene-caption').textContent=ch.place;$('#hint').textContent=state.page?ch.hint:'A story to read. A world to touch. A rocket to make your own.';$('#begin').innerHTML=state.done.length?'Continue the adventure <span>✦</span>':'Open the story <span>✦</span>';$('#narration').scrollTop=0;if(state.page===1)sky();if(state.page===2)visitor();if(state.page===3)fins();if(state.page===4)crossing();if(state.page===5)engine();if(state.page===6)customize();if(state.page===7)launch();if(state.page===8)journey();if(state.page===9)mars();updateNav()}
 function completion(){return`<div id="completion">${completed()?'<span class="complete">Ready for the next page</span>':''}</div>`}
 function sky(){motion.crash=completed()?3:0;motion.tilt=0;activity.innerHTML='<div class="activity-title">Can you turn your world upside down?</div><label for="tilt">Slide to tip the illustrated sky</label><input id="tilt" type="range" min="0" max="180" value="0">'+button('tumble',completed()?'Watch the crash again':'Turn the world upside down')+'<button id="sensor" class="sensor-button">Use my device’s motion</button>'+completion();$('#tilt').oninput=e=>{motion.tilt=+e.target.value;if(motion.tilt>150)crash()};on('tumble',crash);on('sensor',async()=>{if(!('DeviceOrientationEvent'in window)){toast('No motion sensor here. The sky slider works just as well.');return}try{if(typeof DeviceOrientationEvent.requestPermission==='function'){if(await DeviceOrientationEvent.requestPermission()!=='granted'){toast('That’s okay. Use the sky slider instead.');return}}if(!sensorHandler){let baseline=null;sensorHandler=e=>{if(state.page!==1||motion.crash>0)return;if(baseline===null)baseline=e.beta??0;motion.tilt=Math.min(180,Math.abs((e.beta??0)-baseline)*2+Math.abs(e.gamma??0));$('#tilt').value=motion.tilt;if(motion.tilt>110)crash()};window.addEventListener('deviceorientation',sensorHandler)}toast('Gently tilt your device. Or use the button anytime.')}catch{toast('The sky slider is ready to help instead.')}})}
@@ -44,9 +104,58 @@ function updateStars(){$('#star-count').textContent=state.stars.length+' of 5 st
 function mars(){activity.innerHTML='<div class="activity-title">A friend is waiting</div>'+button('find-pip',state.pip?'Say hello again':'Look behind the glowing plants')+completion();sceneHot('plant','A hopeful little squeak',marsLayout.plant,reveal,state.pip);sceneHot('shelter','Pip’s little shelter',marsLayout.door,()=>say('A sign on the door says: “BACK SOON. PROBABLY EARTH.”'));sceneHot('crystal','Glowing crystals',marsLayout.crystals,()=>{burst(...marsLayout.crystals);sound('pip');say('The crystals sing a tiny, tinkly welcome.')});on('find-pip',reveal);if(state.pip)ending()}
 function reveal(){if(!state.pip){motion.arrivalAge=0;state.pip=true;save();finish('“You came!” Pip squeaked. “You really, really came!”');burst(marsLayout.reunion[0],marsLayout.reunion[1]-60)}else say('Pip offers you the crunchy ones. Friendship tastes rather good.');sound('pip');ending()}
 function ending(){hotspots.replaceChildren();$('#hint').textContent='A little imagination. A very big friendship.';$('#story').innerHTML='<p>Pip ran into Johnny’s arms. He smelled a little like cinnamon, and a little like space.</p><p>“I knew someone would come,” he said. “I just didn’t know they’d bring such a beautiful rocket.”</p><p>And that was how Johnny discovered that even the biggest adventures can begin with a very small crash.</p>';activity.innerHTML='<div class="end-title">THE END…<br>FOR NOW.</div><p style="margin-top:14px">You made the fins. You named the rocket. You brought a friend home.</p>'+button('revisit','Revisit our adventure')+button('restart-final','Start a fresh story')+completion();on('revisit',chapterMenu);on('restart-final',restartDialog);updateNav()}
-function chapterMenu(){show('<div class="chapter-label">EVERY PAGE IS A LITTLE WORLD</div><h2>Your adventure</h2><p class="fine">Revisit open chapters. Your rocket and discoveries travel with you.</p><div class="chapter-menu">'+chapters.map((c,i)=>`<button data-chapter="${i}" ${i>state.unlocked?'disabled':''}><span>${i===0?'✦':String(i).padStart(2,'0')}</span>${c.title} ${state.done.includes(i)?'✓':''}</button>`).join('')+'</div><p>'+button('restart','Start a fresh story')+'</p>');document.querySelectorAll('[data-chapter]').forEach(b=>b.onclick=()=>{if(launching){toast('First, let’s finish this wonderful takeoff.');return}$('#modal').close();state.page=+b.dataset.chapter;save();sound('page');setup()});on('restart',restartDialog)}
+function chapterMenu(){show('<div class="chapter-label">EVERY PAGE IS A LITTLE WORLD</div><h2>Your adventure</h2><p class="fine">Revisit open chapters. Your rocket and discoveries travel with you.</p><div class="chapter-menu">'+chapters.map((c,i)=>`<button data-chapter="${i}" ${i>state.unlocked?'disabled':''}><span>${i===0?'✦':String(i).padStart(2,'0')}</span>${c.title} ${state.done.includes(i)?'✓':''}</button>`).join('')+'</div><p>'+button('restart','Start a fresh story')+'</p>');document.querySelectorAll('[data-chapter]').forEach(b=>b.onclick=()=>{if(launching){toast('First, let’s finish this wonderful takeoff.');return}$('#modal').close();const page=+b.dataset.chapter;if(page!==state.page&&!pageTurn.busy){sound('page');pageTurn.turn(page,page<state.page?-1:1)}});on('restart',restartDialog)}
 function restartDialog(){show('<h2>A brand-new adventure?</h2><p>This clears this device’s story progress, fin drawings, and rocket design. Your next adventure starts with a clean canvas.</p><div class="activity-row">'+button('confirm-reset','Start fresh','primary')+button('cancel-reset','Keep our adventure','small-button')+'</div>');on('confirm-reset',()=>{reset();motion.crash=0;motion.launch=0;launching=false;$('#modal').close();setup();toast('A fresh Tuesday. A sky full of possibilities.')});on('cancel-reset',()=>$('#modal').close())}
-$('#chapters').onclick=chapterMenu;$('#home').onclick=e=>{e.preventDefault();go(0)};$('#help').onclick=()=>{show('<div class="chapter-label">A SMALL GUIDE FOR BIG ADVENTURES</div><h2>Make yourself at home.</h2><p>Tap the little glowing labels to explore. Turn pages with the buttons, the book’s edges, or your keyboard’s left and right keys.</p><p>Take your time. Finish each page’s activity to open the next. You can always revisit a chapter.</p><p>Drag with a finger or mouse. Every dragging activity also has a tap or button alternative. The sky works with its slider even without motion sensors.</p><p>Your drawings, discoveries, and rocket are saved on this device. No accounts. No scores. Just you and the stars.</p><p class="fine">Sound is optional. “Read to me” uses your browser’s voice, if available. Reduced motion follows your device preference.</p>')};$('#sound').onclick=()=>{toggle();updateSound()};function updateSound(){$('#sound .slash').style.display=state.muted?'block':'none';$('#sound').setAttribute('aria-label',state.muted?'Turn sound on':'Mute sound')}$('#read').onclick=()=>{if(!read($('#story').textContent))toast('This browser doesn’t have a reading voice. You can read together instead.')};$('#begin').onclick=()=>go(state.done.length?Math.max(1,Math.min(state.unlocked,9)):1);$('#back').onclick=()=>go(state.page-1);$('#next').onclick=()=>go(state.page===9?0:state.page+1);$('#edge-left').onclick=()=>go(state.page-1);$('#edge-right').onclick=()=>go(state.page+1);
+$('#chapters').onclick=chapterMenu;$('#home').onclick=e=>{e.preventDefault();go(0)};$('#help').onclick=()=>{show('<div class="chapter-label">A SMALL GUIDE FOR BIG ADVENTURES</div><h2>Make yourself at home.</h2><p>Tap the little glowing labels to explore. Turn pages with the buttons, the book’s edges, or your keyboard’s left and right keys. You can also drag a bottom corner inward to curl the page.</p><p>Take your time. Finish each page’s activity to open the next. You can always revisit a chapter.</p><p>Drag with a finger or mouse. Every dragging activity also has a tap or button alternative. The sky works with its slider even without motion sensors.</p><p>Your drawings, discoveries, and rocket are saved on this device. No accounts. No scores. Just you and the stars.</p><p class="fine">Sound is optional. “Read to me” uses your browser’s voice, if available. Reduced motion follows your device preference.</p>')};$('#sound').onclick=()=>{toggle();updateSound()};function updateSound(){$('#sound .slash').style.display=state.muted?'block':'none';$('#sound').setAttribute('aria-label',state.muted?'Turn sound on':'Mute sound')}$('#read').onclick=()=>{if(!read($('#story').textContent))toast('This browser doesn’t have a reading voice. You can read together instead.')};$('#begin').onclick=()=>go(state.done.length?Math.max(1,Math.min(state.unlocked,9)):1);$('#back').onclick=()=>go(state.page-1);$('#next').onclick=()=>go(state.page===9?0:state.page+1,1);bindPageCorner($('#edge-left'), -1);
+bindPageCorner($('#edge-right'), 1);
+
+function bindPageCorner(handle, direction) {
+  let gesture = null;
+  let skipClick = false;
+  const target = () => (state.page + direction > 9 ? 0 : state.page + direction);
+
+  handle.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || pageTurn.busy) return;
+    skipClick = false;
+    gesture = {id: event.pointerId, x: event.clientX, y: event.clientY, active: false};
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointermove', event => {
+    if (gesture?.id !== event.pointerId) return;
+    const inward = (gesture.x - event.clientX) * direction;
+    const vertical = event.clientY - gesture.y;
+    if (!gesture.active && inward > 7 && canTurn(target(), false)) {
+      gesture.active = pageTurn.start(target(), direction);
+    }
+    if (gesture.active) pageTurn.drag(inward, vertical);
+    else if (inward > 12) skipClick = true;
+  });
+  function endGesture(event, cancelled) {
+    if (gesture?.id !== event.pointerId) return;
+    if (gesture.active) {
+      const inward = (gesture.x - event.clientX) * direction;
+      const width = $('#turn-sheet').clientWidth;
+      const complete = !cancelled && inward > width * .24;
+      skipClick = true;
+      if (complete) sound('page');
+      pageTurn.release(complete);
+    }
+    if (!gesture.active && skipClick && !cancelled) {
+      if (canTurn(target())) go(target(), direction);
+    }
+    gesture = null;
+  }
+  handle.addEventListener('pointerup', event => endGesture(event, false));
+  handle.addEventListener('pointercancel', event => endGesture(event, true));
+  handle.addEventListener('lostpointercapture', event => endGesture(event, true));
+  handle.addEventListener('click', event => {
+    if (skipClick && event.detail) {
+      skipClick = false;
+      return;
+    }
+    go(target(), direction);
+  });
+}
 let sceneDrag=false;function point(e){const r=canvas.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*960,y:(e.clientY-r.top)/r.height*600}}
 canvas.onpointerdown=e=>{if(state.page!==4&&state.page!==8)return;sceneDrag=true;canvas.setPointerCapture(e.pointerId);const p=point(e);if(state.page===8){motion.rocketX=p.x;motion.rocketY=p.y}else if(Math.abs(p.x-crossingLayout.center)>130){sceneDrag=false;toast('Use the zebra crossing in the middle of the road.')}};canvas.onpointermove=e=>{const p=point(e);if(!sceneDrag){motion.targetX=(p.x/960-.5)*18;motion.targetY=(p.y/600-.5)*14;return}if(state.page===8){motion.rocketX=Math.max(70,Math.min(890,p.x));motion.rocketY=Math.max(155,Math.min(520,p.y))}else if(state.page===4&&!completed()){if(motion.crossTime<=8){motion.johnnyY=state.crossing.part?crossingLayout.farSide:crossingLayout.nearSide;say('“Wait for the green walking light. We have all the time in the world.”');sceneDrag=false;return}motion.johnnyY=Math.max(crossingLayout.farSide,Math.min(crossingLayout.nearSide,p.y));motion.walking=true;if((!state.crossing.part&&motion.johnnyY<=crossingLayout.farSide+5)||(state.crossing.part&&motion.johnnyY>=crossingLayout.nearSide-5)){crossingReached();sceneDrag=false}}};canvas.onpointerup=canvas.onpointercancel=()=>{sceneDrag=false;if(!motion.walkTarget)motion.walking=false};
 window.addEventListener('keydown',e=>{if($('#modal').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(state.page===8&&['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(e.key==='ArrowLeft')motion.rocketX=Math.max(70,motion.rocketX-25);if(e.key==='ArrowRight')motion.rocketX=Math.min(890,motion.rocketX+25);if(e.key==='ArrowUp')motion.rocketY=Math.max(155,motion.rocketY-25);if(e.key==='ArrowDown')motion.rocketY=Math.min(520,motion.rocketY+25);return}if(e.key==='ArrowRight'){e.preventDefault();go(state.page+1)}if(e.key==='ArrowLeft'){e.preventDefault();go(state.page-1)}});

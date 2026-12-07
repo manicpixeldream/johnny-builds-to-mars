@@ -312,3 +312,28 @@ export function render(time) {
 }
 export function burst(x,y){if(reduced)return;for(let i=0;i<22;i++)motion.particles.push({x,y,vx:(Math.random()-.5)*160,vy:-Math.random()*140,size:2+Math.floor(Math.random()*4),color:['#f2ce8f','#9fceb4','#e9a18c'][i%3],life:1})}
 export function tick(dt){motion.impactAge+=dt;motion.arrivalAge+=dt;if(!reduced){motion.cameraX+=(motion.targetX-motion.cameraX)*Math.min(1,dt*4);motion.cameraY+=(motion.targetY-motion.cameraY)*Math.min(1,dt*4)}motion.particles=motion.particles.filter(p=>p.life>0);motion.particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=120*dt;p.life-=dt*.8})}
+
+// Render a preview without committing the chapter or advancing its activity.
+export function capturePage(page) {
+  const snapshot = document.createElement('canvas');
+  snapshot.width = canvas.width;
+  snapshot.height = canvas.height;
+  const oldPage = state.page;
+  const oldMotion = {...motion};
+  try {
+    state.page = page;
+    Object.assign(motion, {
+      tilt: 0, crash: page === 1 && state.done.includes(1) ? 3 : 0, impactAge: 3,
+      arrivalAge: 2, launch: 0, rocketX: 480, rocketY: 410, walking: false,
+      johnnyY: state.crossing.part && !state.crossing.home ? crossingLayout.farSide : crossingLayout.nearSide,
+      particles: []
+    });
+    render(oldMotion.time);
+    snapshot.getContext('2d').drawImage(canvas, 0, 0);
+  } finally {
+    state.page = oldPage;
+    Object.assign(motion, oldMotion);
+    render(oldMotion.time);
+  }
+  return snapshot;
+}
