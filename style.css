@@ -176,3 +176,129 @@
   #book > #illustration #hotspots { z-index: 20; }
   #book.page-in-motion > #illustration #hotspots { visibility: hidden; }
 }
+
+/* The picture and its controls fill the available screen. */
+:root {
+  --toolbar-height: 48px;
+  --navigation-height: 50px;
+  --reading-height: calc(100dvh - var(--toolbar-height) - var(--navigation-height));
+}
+html { min-height: 100%; }
+body { min-height: 100dvh; background: var(--paper); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.masthead {
+  width: 100%;
+  max-width: none;
+  height: var(--toolbar-height);
+  padding: 0 clamp(14px, 2vw, 32px);
+  border-bottom: 1px solid #e4ddcb;
+}
+.wordmark { font: 600 14px Trebuchet MS, Arial, sans-serif; letter-spacing: 0; }
+.header-tools { gap: 8px; }
+.round { width: 34px; height: 34px; }
+main { max-width: none; width: 100%; margin: 0; padding: 0; }
+#book, .reading #book {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+.cover #book { height: var(--reading-height); min-height: 360px; }
+.cover #illustration { width: 100%; height: 100%; }
+.cover #scene { height: 100%; object-fit: cover; object-position: center; }
+.cover #illustration::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, #0c193ca6, transparent 65%);
+  pointer-events: none;
+}
+#cover { z-index: 2; left: clamp(20px, 7vw, 104px); top: 14%; }
+#cover h1 { text-transform: uppercase; font-size: clamp(46px, 7vw, 105px); }
+#cover .primary { margin-top: clamp(18px, 4vh, 36px); }
+#scene { touch-action: pan-y; }
+#book:is([data-page="4"], [data-page="8"]) #scene { touch-action: none; }
+.reading #book {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(285px, 27vw, 410px);
+  min-height: 420px;
+  height: var(--reading-height);
+  align-items: center;
+  background: #111e33;
+}
+.reading #illustration {
+  flex: none;
+  width: min(100%, calc(max(420px, var(--reading-height)) * 1.6));
+  height: auto;
+  aspect-ratio: 8 / 5;
+  justify-self: center;
+}
+.reading #narration {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  padding: clamp(20px, 3vw, 42px);
+  background: var(--paper);
+}
+#narration h2 { font-size: clamp(28px, 2.8vw, 42px); line-height: 1.1; margin-bottom: 16px; }
+#narration .story { color: #414a50; line-height: 1.55; }
+#activity p { font-size: .95rem; }
+.read-aloud { padding: 8px 0; font-size: .8rem; color: #605548; }
+#signal { margin-bottom: 10px; font-size: .95rem; }
+#signal.safe { color: #235c43; }
+#cross { font-size: 1rem; }
+#cross[hidden] { display: none; }
+.end-title { font-family: Georgia, serif; margin-bottom: 14px; }
+.book-footer {
+  min-height: var(--navigation-height);
+  padding: 0 clamp(14px, 2vw, 32px);
+  border-top: 1px solid #e4ddcb;
+  background: var(--paper);
+}
+.nav-button { min-width: 100px; min-height: 42px; font-size: .9rem; }
+#book > .page-edge { width: 44px; height: 44px; }
+#book > #edge-left { left: 0; }
+#book > #edge-right { right: 0; }
+
+@media (max-width: 900px) {
+  .reading #book { display: flex; flex-direction: column; height: auto; min-height: var(--reading-height); }
+  .reading #illustration { width: 100%; }
+  .reading #narration { height: auto; flex: 1; padding: 20px clamp(18px, 5vw, 32px) 24px; }
+  .reading #book > .page-edge { top: calc(var(--spread-height, 220px) - 44px); }
+  .book-footer { position: sticky; bottom: 0; z-index: 22; padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (max-width: 520px) {
+  .cover #scene { object-position: 62% center; }
+  .cover #illustration::before { background: linear-gradient(180deg, #0c193cc9, transparent 77%); }
+  #cover { top: 13%; width: calc(100% - 40px); }
+  #cover h1 { font-size: clamp(45px, 13vw, 65px); }
+  .nav-button { min-width: 62px; }
+}
+
+.cover #book { height: calc(100dvh - var(--toolbar-height)); }
+.cover .book-footer { display: none; }
+.cover #home { visibility: hidden; }
+
+@media (min-width: 901px) {
+  .leaf-notes {
+    flex: none;
+    width: clamp(285px, 27vw, 410px);
+    padding: clamp(20px, 3vw, 42px);
+  }
+  .leaf-preview:not(.leaf-cover) .leaf-illustration {
+    width: calc(100% - clamp(285px, 27vw, 410px));
+    object-fit: contain;
+    background: #111e33;
+  }
+}

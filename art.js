@@ -5,7 +5,7 @@ import {drawExhaust, drawImpact, drawSkyActivity, drawSmoke, drawWheel} from './
 import{state}from'./state.js';
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const canvas=document.querySelector('#scene'),ctx=canvas.getContext('2d');ctx.imageSmoothingEnabled=false;
-export const motion={tilt:0,crash:0,launch:0,rocketX:450,rocketY:300,johnnyY:500,crossTime:0,cameraX:0,cameraY:0,targetX:0,targetY:0,particles:[],time:0,impactAge:3,arrivalAge:2};
+export const motion={tilt:0,crash:0,launch:0,rocketX:450,rocketY:300,johnnyY:500,trafficApproach:0,crossingRequested:false,cameraX:0,cameraY:0,targetX:0,targetY:0,particles:[],time:0,impactAge:3,arrivalAge:2};
 const earth=new Image();earth.src=new URL('./assets/neighborhood.png',import.meta.url);const mars=new Image();mars.src=new URL('./assets/mars.png',import.meta.url);const lane = new Image();
 lane.src = new URL('./assets/moonbeam-lane.png', import.meta.url);
 const workshop = new Image();
@@ -170,7 +170,7 @@ if (!travelProps.draw(ctx, 3, 757, beaconY, 30)) {
   rect(739,beaconY-20,28,12,'#25474e');
   star(748,beaconY-14,4,'#e9ddad');
 }rocket(motion.rocketX,motion.rocketY,.65,.25,true)}
-function street(t) {
+function street() {
   background(lane);
   const {center, roadTop, roadBottom} = crossingLayout;
   for (let y = roadTop + 10; y < roadBottom - 15; y += 26) {
@@ -180,17 +180,13 @@ function street(t) {
   for (let x = 25; x < 960; x += 88) {
     if (Math.abs(x - center) > 126) rect(x, 423, 38, 3, '#c3ad82');
   }
-  const safe = (t % 14) > 8;
-  motion.crossTime = t % 14;
+  const enter = motion.trafficApproach;
+  const safe = motion.crossingRequested && enter === 1;
   for (let i = 0; i < 2; i++) {
-  const phase = t % 14;
   const stop = i ? 300 : 253;
-  const departing = phase < 3;
-  const enter = Math.max(0, Math.min(1, (phase - 3) / 4.6));
-  // The signal turns red before the stopped cars drive through the crossing.
-  const x = departing
-    ? stop + (1130 - stop) * (phase / 3) ** 1.7
-    : -108 + (stop + 108) * (1 - (1 - enter) ** 2);
+  // Both cars approach their stop lines and stay there while Johnny crosses.
+  const start = i ? 178 : 118;
+  const x = stop - (stop - start) * (1 - enter) ** 2;
   const y = 376 + i * 101;
   ctx.save();
   if (i) {ctx.translate(960, 0); ctx.scale(-1, 1);}
@@ -362,7 +358,7 @@ export function render(time) {
     ctx.rotate(motion.tilt * Math.PI / 180);
     ctx.translate(-480, -300);
   }
-  if (state.page === 4) street(time);
+  if (state.page === 4) street();
   else if (state.page === 5) {
     background(workshop);
     engine();
@@ -401,7 +397,7 @@ export function capturePage(page) {
     state.page = page;
     Object.assign(motion, {
       tilt: 0, crash: page === 1 && state.done.includes(1) ? 3 : 0, impactAge: 3,
-      arrivalAge: 2, launch: 0, rocketX: 480, rocketY: 410, walking: false,
+      arrivalAge: 2, launch: 0, trafficApproach: 1, crossingRequested: state.crossing.home, rocketX: 480, rocketY: 410, walking: false,
       johnnyY: state.crossing.part && !state.crossing.home ? crossingLayout.farSide : crossingLayout.nearSide,
       particles: []
     });

@@ -1,11 +1,50 @@
-export const chapters=[{title:'The cover',place:'A PERFECTLY ORDINARY NEIGHBORHOOD',text:[]},
-{title:'The world turns upside down',place:'JOHNNY’S HOUSE · TUESDAY NIGHT',text:['On a perfectly ordinary Tuesday, Johnny was getting ready for bed.','The moon was shining. The crickets were chirping.','And somewhere very, very far away…','Something was falling.'],hint:'Turn the sky and see what tumbles out.'},
-{title:'The visitor from Mars',place:'THE GARDEN · ONE SMALL CRASH LATER',text:['The roof went KER-PLOINK. Johnny’s slippers went flying.','In the garden sat a little rocket, looking rather embarrassed. Its dashboard blinked.','“Well,” said Johnny, “that’s definitely not the pizza.”'],hint:'Explore the garden. The blinking dashboard has a message.'},
-{title:'A pair of very special fins',place:'THE GARDEN · A WORKSHOP OF POSSIBILITIES',text:['“Two fins missing,” Johnny read. “Excellent. I have two hands.”','He found something pointy by the tree. And something equally pointy beside the toolbox.','They needed a little imagination. Luckily, you brought plenty.'],hint:'Find two fins, draw on them, then attach them to the rocket.'},
-{title:'Across the street',place:'MOONBEAM LANE · LOOK BOTH WAYS',text:['The rocket’s glow-coil had bounced all the way across Moonbeam Lane.','“First, we wait,” Johnny said. “Even astronauts use the crossing.”','He looked left, looked right, and listened. The little green walking light would tell him when.'],hint:'Wait for WALK, then guide Johnny across and home.'},
-{title:'A little engine magic',place:'THE WORKSHOP · SOME ASSEMBLY REQUIRED',text:['The engine made a noise like a hiccup in a tin can.','“Hmm. It needs a glow-coil, a moon gear, and a very brave little spark.”','Pip’s diagram looked almost like a puzzle. Johnny was very good at almost-puzzles.'],hint:'Fit the three parts, line up the energy paths, and light both switches.'},
-{title:'A name among the stars',place:'THE GARDEN · YOUR ROCKET, YOUR RULES',text:['The rocket was ready. Almost.','“Every great explorer needs a great ship,” Johnny said. “And every great ship needs a name.”','Pip sent one suggestion: SNACK DELIVERY EXPRESS. Johnny thought you might have a better idea.'],hint:'Make this rocket yours. Your fins are already part of it.'},
-{title:'Three, two, one!',place:'THE LAUNCHPAD · BUTTERFLIES IN THE TUMMY',text:['Johnny packed a sandwich. Then another sandwich, in case space was especially far.','His knees wobbled. The rocket didn’t.','“Ready?” he whispered. And somewhere on Mars, Pip hoped the answer was yes.'],hint:'Check the three little things. Then, a very big adventure.'},
-{title:'The long way to a friend',place:'SOMEWHERE BETWEEN HERE AND MARS',text:['Earth became a marble. The moon became a smile.','The stars were not holes in the sky, Johnny decided. They were places he hadn’t said hello to yet.','A tiny green message blinked in the starlight. Pip was still waiting.'],hint:'Guide the ship, connect five stars, and find Pip’s floating message.'},
-{title:'Hello, Pip!',place:'MARS · A VERY LONG WAY FROM ORDINARY',text:['Mars was the color of cinnamon toast. Something behind the glowing plants made a hopeful little squeak.','“Earth person?”','Johnny grinned. “Martian person?”'],hint:'Someone is hiding behind the glowing plants. Say hello.'}];
-export const pipMessage='HELLO, EARTH PERSON!\n\nMY NAME IS PIP.\nI AM STUCK ON MARS.\nMY RESCUE ROCKET WAS SUPPOSED TO FIND SOMEONE WHO COULD HELP.\n\nIF YOU ARE READING THIS…\nPLEASE COME GET ME!\n\nP.S. I HAVE SNACKS.';
+export const chapters = [
+  {title: 'The cover', text: []},
+  {
+    title: 'The world turns upside down',
+    text: ['Johnny was getting ready for bed when a strange light appeared above the house. At first he thought it was a shooting star, but it was coming straight toward the roof.'],
+    hint: 'Turn the sky to see what’s falling.'
+  },
+  {
+    title: 'The visitor from Mars',
+    text: ['The crash knocked Johnny’s slippers off. When he went outside to look, he found a little rocket in the garden with a light blinking on its dashboard.'],
+    hint: 'Read the message on the rocket’s dashboard.'
+  },
+  {
+    title: 'Two missing fins',
+    text: ['The rocket had lost both fins in the crash. Johnny spotted a piece of wood by the tree and another near the toolbox. With some paint, they might look even better than the originals.'],
+    hint: 'Find, decorate, and attach both fins.'
+  },
+  {
+    title: 'Across the street',
+    text: ['The rocket’s glow-coil had landed across Moonbeam Lane. Johnny pressed the crossing button and looked both ways. Once the cars stopped, he could fetch it.'],
+    hint: 'Bring Johnny across the street and back.'
+  },
+  {
+    title: 'Repairing the engine',
+    text: ['The engine sounded like someone hiccuping into a tin can. Johnny unfolded Pip’s diagram and found a place for each part.'],
+    hint: 'Fit the three parts, line up the energy paths, and turn on both switches.'
+  },
+  {
+    title: 'Naming the rocket',
+    text: ['Now that the rocket was ready, Johnny wanted to give it a name. Pip had suggested Snack Delivery Express, but Johnny wanted to hear what you thought.'],
+    hint: 'Choose a design and save it before launch.'
+  },
+  {
+    title: 'Launch day',
+    text: ['Johnny packed a sandwich, then added another for Pip. Once he had checked his helmet and made sure the garden was clear, he was ready to launch.'],
+    hint: 'Finish the checklist and launch the rocket.'
+  },
+  {
+    title: 'On the way to Mars',
+    text: ['As Earth grew smaller behind him, Johnny watched the stars through the window. A green light flashed on the radio. Pip had sent another message.'],
+    hint: 'Connect the five stars and open Pip’s message.'
+  },
+  {
+    title: 'Hello, Pip!',
+    text: ['Mars was the color of cinnamon toast. Johnny followed the path to the shelter, where he heard a voice behind the glowing plants. “Is that you?” Pip asked.'],
+    hint: 'Look behind the glowing plants to find Pip.'
+  }
+];
+
+export const pipMessage = 'Hello! My name is Pip. I’m stuck on Mars. I sent this rocket to find someone who could help. If you’re reading this, please come get me.\n\nP.S. I have snacks.';
