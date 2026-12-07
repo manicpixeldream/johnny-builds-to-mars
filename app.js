@@ -2,7 +2,7 @@ import {crossingLayout, marsLayout, sceneSize, workshopLayout, yard} from './sce
 import{state,save,complete,reset}from'./state.js';
 import{sound,toggle,read}from'./sound.js';
 import{chapters,pipMessage}from'./content.js';
-import{canvas,motion,render,tick,burst,capturePage}from'./art.js';
+import{canvas,motion,render,tick,burst,capturePage}from'./art.js?v=scene-props';
 import { createPageTurn } from './page-turn.js';
 import{openDrawing}from'./drawing.js';
 const $=s=>document.querySelector(s),activity=$('#activity'),hotspots=$('#hotspots');let pageTime=0,last=0,bubbleTimer,toastTimer,drag=null,launching=false,sensorHandler=null;const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;

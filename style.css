@@ -139,3 +139,40 @@
 }
 
 .leaf-preview #cover.leaf-cover-title { display: block; }
+
+/* Keep the small-screen artwork visible while retaining the full button name. */
+@media (max-width: 520px) {
+  .reading .scene-pin,
+  .reading .scene-pin:is(#lamp, #tools) {
+    width: 34px;
+    height: 34px;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    font-size: 0;
+    transform: translate(-50%, -50%);
+  }
+  .reading .scene-pin::before {
+    display: grid;
+    place-items: center;
+    margin: auto;
+    width: 17px;
+    height: 17px;
+    border: 1px solid #f5d7a9;
+    border-radius: 50%;
+    background: #172943de;
+    color: #ffe2a3;
+    font-size: 9px;
+    line-height: 1;
+    text-shadow: none;
+  }
+  .reading .scene-pin::after { display: none; }
+}
+
+@media (max-width: 520px) {
+  #book > #illustration #hotspots { z-index: 20; }
+  #book.page-in-motion > #illustration #hotspots { visibility: hidden; }
+}
